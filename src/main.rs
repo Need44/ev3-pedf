@@ -1,10 +1,29 @@
 extern crate ev3dev_lang_rust;
-
 use ev3dev_lang_rust::Ev3Result;
-use ev3dev_lang_rust::motors::{LargeMotor, MotorPort, MediumMotor};
+
+mod display;
+mod robot;
+
+use display::Display;
+//use robot::Robot;
 
 fn main() -> Ev3Result<()> {
+    //let robot = robot::new()?;
+    let mut display = Display::new()?;
+    let items = ["1: Jed a zastav", "2: Jed, couvni, otoc"];
+    let mut sel = 0usize;
+    let mut redraw = true;
 
+    loop {
+        if redraw {
+            display.menu(&items, sel);
+            redraw = false;
+        }
+
+
+    }
+
+/*
     // Get large motor on port outA and outB.
     let large_motor_left = LargeMotor::get(MotorPort::OutA)?;
     let large_motor_right = LargeMotor::get(MotorPort::OutB)?;
@@ -19,12 +38,7 @@ fn main() -> Ev3Result<()> {
     // Run motor.
     large_motor_left.set_duty_cycle_sp(50)?;
     large_motor_right.set_duty_cycle_sp(50)?;
-
+*/
 
     Ok(())
-}
-
-// takes -90 and 90, then computes how much to turn from the current state
-fn turn(m_motor: MediumMotor, degrees: u32) {
-
 }
