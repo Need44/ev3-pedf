@@ -38,6 +38,7 @@ impl Robot {
     fn drive(&self, speed: i32) -> Ev3Result<()> {
         self.left.set_speed_sp(speed)?;
         self.right.set_speed_sp(speed)?;
+        
         self.left.run_forever()?;
         self.right.run_forever()
     }
@@ -45,12 +46,26 @@ impl Robot {
     fn stop(&self) -> Ev3Result<()> {
         self.left.set_stop_action("brake");
         self.right.set_stop_action("brake");
+        
         self.left.stop();
         self.right.stop()
     }
 
-    fn move_rel(&self, left: i32, right: i32) -> Ev3Result<()> {}
-    
+    fn move_rel(&self, left: i32, right: i32) -> Ev3Result<()> {
+        self.left.set_speed_sp(SPEED)?;
+        self.right.set_speed_sp(SPEED)?;
+
+        self.left.set_position_sp(left)?;
+        self.right.set_position_sp(right)?;
+
+        self.left.run_to_rel_pos(None)?;
+        self.right.run_to_rel_pos(None)?;
+
+        self.left.wait_until_not_moving(None);
+        self.right.wait_until_not_moving(None);
+        Ok(())
+    }
+
     fn abort_pressed(&self) -> bool {
         self.buttons.process();
         self.buttons.is_backspace()
