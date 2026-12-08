@@ -1,3 +1,6 @@
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
 use crate::display::Display;
 
 use ev3dev_lang_rust::motors::{LargeMotor, MediumMotor, MotorPort};
@@ -38,7 +41,7 @@ impl Robot {
     fn drive(&self, speed: i32) -> Ev3Result<()> {
         self.left.set_speed_sp(speed)?;
         self.right.set_speed_sp(speed)?;
-        
+
         self.left.run_forever()?;
         self.right.run_forever()
     }
@@ -71,6 +74,31 @@ impl Robot {
         self.buttons.is_backspace()
     }
 
-    fn drive_until_obstacle(&self, display: &mut Display) -> Ev3Result<(bool)> {}
+    /// Runs in loop and if one of the conds is satisfied it return a bool and ends
+    /// Returns false if return btn is pressed
+    /// If it detects obstacle it returns true
+    fn drive_until_obstacle(&self, display: &mut Display) -> Ev3Result<bool> {
+        self.drive(SPEED)?;
+        let mut last_draw: Option<Instant> = None;
+
+        loop {
+            let distance = self.us.get_distance_centimeters()?;
+
+            if last_draw.map_or(true, |t| t.elapsed() >= Duration::from_millis(250)) {
+                display.status("Jedu...", Some(distance));
+                last_draw = Some(Instant::now());
+            }
+
+            if distance <= STOP_DIST_CM {
+                return Ok(true);
+            }
+
+            if self.abort_pressed() {
+                return Ok(false);
+            }
+
+            sleep(Duration::from_millis(30));
+        }
+    }
 
 }
