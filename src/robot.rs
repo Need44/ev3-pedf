@@ -30,13 +30,32 @@ impl Robot {
         })
     }
 
+    // functions representing the programs of the display interface
     pub fn program_stop() -> Ev3Result<()> {}
     pub fn program_bounce() -> Ev3Result<()> {}
+    
+    // Helpers
+    fn drive(&self, speed: i32) -> Ev3Result<()> {
+        self.left.set_speed_sp(speed)?;
+        self.right.set_speed_sp(speed)?;
+        self.left.run_forever()?;
+        self.right.run_forever()
+    }
 
-    fn drive(&self, speed: i32) -> Ev3Result<()> {}
-    fn stop(&self) -> Ev3Result<()> {};
+    fn stop(&self) -> Ev3Result<()> {
+        self.left.set_stop_action("brake");
+        self.right.set_stop_action("brake");
+        self.left.stop();
+        self.right.stop()
+    }
+
     fn move_rel(&self, left: i32, right: i32) -> Ev3Result<()> {}
-    fn abort_pressed(&self) -> bool {}
+    
+    fn abort_pressed(&self) -> bool {
+        self.buttons.process();
+        self.buttons.is_backspace()
+    }
+
     fn drive_until_obstacle(&self, display: &mut Display) -> Ev3Result<(bool)> {}
 
 }
