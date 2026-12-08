@@ -16,5 +16,4 @@ Faculty of Education, Charles University
 ## LICENSE
 Project is MIT licensed, except:
 
-- `ev3-pedf/LoveDays.ttf` ([Love Days Love Font](https://www.fontspace.com/love-days-love-font-f110142)) - Freeware, Non-Commercial
-Contact the designer to purchase a commercial license, if needed.
+- `ev3-pedf/LoveDays.ttf` ([Love Days Love Font](https://www.fontspace.com/love-days-love-font-f110142)) - Freeware, Non-Commercial (Contact the designer to purchase a commercial license, if needed.)
