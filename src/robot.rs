@@ -44,7 +44,22 @@ impl Robot {
     }
 
     pub fn program_bounce(&self, display: &mut Display) -> Ev3Result<()> {
-        
+        let is_obstacle_ahead = self.drive_until_obstacle(display)?;
+        self.stop()?;
+
+        if !is_obstacle_ahead {
+            display.status("PRERUSENO", None);
+            return Ok(());
+        }
+
+        display.status("COUVAM...", Some(self.us.get_distance_centimeters()?));
+        self.move_rel(-BACK_DG,-BACK_DG)?;
+
+        // WIP Placeholder for testing - Needs rework with medium motor and steering
+        display.status("OTACIM SE...", Some(self.us.get_distance_centimeters()?));
+        self.move_rel(TURN_DG, -TURN_DG)?;
+
+        display.status("HOTOVO", Some(self.us.get_distance_centimeters()?));
         Ok(())
     }
     
