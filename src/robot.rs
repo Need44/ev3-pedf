@@ -34,8 +34,19 @@ impl Robot {
     }
 
     // functions representing the programs of the display interface
-    pub fn program_stop() -> Ev3Result<()> {}
-    pub fn program_bounce() -> Ev3Result<()> {}
+    pub fn program_stop(&self, display: &mut Display) -> Ev3Result<()> {
+        let is_obstacle_ahead = self.drive_until_obstacle(display)?;
+        self.stop()?;
+
+        let title = if is_obstacle_ahead { "STOP - PREKAZKA" } else { "PRERUSENO" };
+        display.status(title, Some(self.us.get_distance_centimeters()?));
+        Ok(())
+    }
+
+    pub fn program_bounce(&self, display: &mut Display) -> Ev3Result<()> {
+        
+        Ok(())
+    }
     
     // Helpers
     fn drive(&self, speed: i32) -> Ev3Result<()> {
@@ -47,10 +58,10 @@ impl Robot {
     }
 
     fn stop(&self) -> Ev3Result<()> {
-        self.left.set_stop_action("brake");
-        self.right.set_stop_action("brake");
+        self.left.set_stop_action("brake")?;
+        self.right.set_stop_action("brake")?;
         
-        self.left.stop();
+        self.left.stop()?;
         self.right.stop()
     }
 
