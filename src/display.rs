@@ -19,6 +19,11 @@ impl Display {
     Ok(Self { screen: Screen::new()?, font })
     }
 
+    pub fn clear(&mut self) {
+        self.screen.clear();
+        self.screen.update();
+    }
+
     pub fn menu (&mut self, items: &[&str], sel: usize) {
         self.screen.clear();
         let scale = PxScale::from(16.0);

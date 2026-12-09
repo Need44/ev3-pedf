@@ -72,7 +72,7 @@ impl Robot {
         self.right.run_forever()
     }
 
-    fn stop(&self) -> Ev3Result<()> {
+    pub fn stop(&self) -> Ev3Result<()> {
         self.left.set_stop_action("brake")?;
         self.right.set_stop_action("brake")?;
         
