@@ -12,7 +12,7 @@ use robot::Robot;
 fn main() -> Ev3Result<()> {
     let robot = Robot::new()?;
     let mut display = Display::new()?;
-    let items = ["1: Jed a zastav", "2: Jed, couvni, otoc", "3: KONEC PROGRAMU"];
+    let items = ["1: Jed a zastav", "2: Jed, couvni, otoc", "3: Test turning", "4: KONEC PROGRAMU"];
     let mut sel = 0usize;
     let mut redraw = true;
 
@@ -38,6 +38,7 @@ fn main() -> Ev3Result<()> {
             match sel {
                 0 => robot.program_stop(&mut display)?,
                 1 => robot.program_bounce(&mut display)?,
+                2 => robot.test_turn_wheels(&mut display)?,
                 _ => break,
             }
             sleep(Duration::from_millis(1200));

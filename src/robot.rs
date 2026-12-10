@@ -1,16 +1,17 @@
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use crate::display::Display;
+use crate::display::{self, Display};
 
 use ev3dev_lang_rust::motors::{LargeMotor, MediumMotor, MotorPort};
 use ev3dev_lang_rust::sensors::UltrasonicSensor;
+use ev3dev_lang_rust::wait::wait;
 use ev3dev_lang_rust::{Button, Ev3Result};
 
-const SPEED: i32 = 400;             // speed of robot/wheels in degrees/s
+const SPEED: i32 = -400;             // speed of robot/wheels in degrees/s
 const STOP_DIST_CM: f32 = 20.0;     // distance at which the robot will decide to stop forward movement
-const BACK_DG: i32 = 360;           // how much backwards the wheels turn
-const TURN_DG: i32 = 250;           // what degrees to turn the steering wheels
+const BACK_DG: i32 = 720;           // how much backwards the wheels turn
+const TURN_DG: i32 = 500;           // what degrees to turn the steering wheels
 
 pub struct Robot {
     left: LargeMotor,
@@ -26,7 +27,7 @@ impl Robot {
         us.set_mode_us_dist_cm()?;
         Ok(Self { 
             left: LargeMotor::get(MotorPort::OutA)?, 
-            right: LargeMotor::get(MotorPort::OutB)?, 
+            right: LargeMotor::get(MotorPort::OutD)?, 
             turning_motor: MediumMotor::get(MotorPort::OutC)?, 
             us, 
             buttons: Button::new()? 
@@ -43,23 +44,37 @@ impl Robot {
         Ok(())
     }
 
+    pub fn test_turn_wheels(&self, display: &mut Display) -> Ev3Result<()> {
+        self.turn_wheels(45)?;
+        sleep(Duration::from_millis(120));
+        self.turn_wheels(-45)?;
+        Ok(())
+    }
+
     pub fn program_bounce(&self, display: &mut Display) -> Ev3Result<()> {
-        let is_obstacle_ahead = self.drive_until_obstacle(display)?;
-        self.stop()?;
+        loop {
+            let distance = self.us.get_distance_centimeters()?;
+            if self.abort_pressed() || (distance <= 5.0) {
+                break;
+            }
 
-        if !is_obstacle_ahead {
-            display.status("PRERUSENO", None);
-            return Ok(());
+            let is_obstacle_ahead = self.drive_until_obstacle(display)?;
+            self.stop()?;
+
+            if !is_obstacle_ahead {
+                display.status("PRERUSENO", None);
+                return Ok(());
+            }
+
+            display.status("COUVAM...", Some(self.us.get_distance_centimeters()?));
+            self.move_rel(BACK_DG,BACK_DG)?;
+
+            // WIP Placeholder for testing - Needs rework with medium motor and steering
+            display.status("OTACIM SE...", Some(self.us.get_distance_centimeters()?));
+            self.move_rel(TURN_DG, -TURN_DG)?;
+
+            display.status("HOTOVO", Some(self.us.get_distance_centimeters()?));
         }
-
-        display.status("COUVAM...", Some(self.us.get_distance_centimeters()?));
-        self.move_rel(-BACK_DG,-BACK_DG)?;
-
-        // WIP Placeholder for testing - Needs rework with medium motor and steering
-        display.status("OTACIM SE...", Some(self.us.get_distance_centimeters()?));
-        self.move_rel(TURN_DG, -TURN_DG)?;
-
-        display.status("HOTOVO", Some(self.us.get_distance_centimeters()?));
         Ok(())
     }
     
@@ -92,6 +107,25 @@ impl Robot {
 
         self.left.wait_until_not_moving(None);
         self.right.wait_until_not_moving(None);
+        Ok(())
+    }
+
+    fn turn_wheels(&self, degrees: i32) -> Ev3Result<()>{
+        if degrees > 0 {
+            self.turning_motor.set_speed_sp(SPEED)?;
+        }
+        else if degrees < 0 {
+            self.turning_motor.set_speed_sp(-SPEED)?;
+        } else {
+            return Ok(())
+        }
+        self.turning_motor.get_position()?;
+        self.turning_motor.get_count_per_rot()?;
+        self.turning_motor.set_position_sp(degrees)?;
+        self.turning_motor.run_to_rel_pos(None)?;
+
+        self.turning_motor.wait_until_not_moving(None);
+
         Ok(())
     }
 
