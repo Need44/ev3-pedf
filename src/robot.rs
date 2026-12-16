@@ -22,6 +22,10 @@ pub struct Robot {
 }
 
 impl Robot {
+
+    /*
+    -----------------PUBLIC FUNCTIONS------------------------------------------
+     */
     pub fn new() -> Ev3Result<Self> {
         let us =  UltrasonicSensor::find()?;
         us.set_mode_us_dist_cm()?;
@@ -78,6 +82,9 @@ impl Robot {
         Ok(())
     }
     
+    /*
+    -----------------PRIVATE FUNCTIONS------------------------------------------
+     */
     // Helpers
     fn drive(&self, speed: i32) -> Ev3Result<()> {
         self.left.set_speed_sp(speed)?;
@@ -150,4 +157,27 @@ impl Robot {
         }
     }
 
+    fn find_turn_limit(&self, tmp: i32) -> Ev3Result<i32> {
+        let m = &self.turning_motor;
+
+        m.set_duty_cycle_sp(tmp);
+        m.run_direct()?;
+
+        sleep(Duration::from_millis(250));
+
+        let mut last = m.get_position()?;
+
+        loop {
+            sleep(Duration::from_millis(150));
+            let pos = m.get_position()?;
+            if (pos - last).abs() < 2 {     // Check if not moving (2 is deviation)
+                break;
+            }
+
+            last = pos;
+        }
+
+        m.stop()?;
+        return m.get_position();
+    }
 }
