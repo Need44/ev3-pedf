@@ -45,9 +45,9 @@ impl Robot {
     }
 
     pub fn test_turn_wheels(&self, display: &mut Display) -> Ev3Result<()> {
-        self.turn_wheels(45)?;
-        sleep(Duration::from_millis(120));
-        self.turn_wheels(-45)?;
+        self.turn_wheels(1)?;
+        self.turn_wheels(-1)?;
+        self.turn_wheels(0)?;
         Ok(())
     }
 
@@ -111,21 +111,10 @@ impl Robot {
     }
 
     fn turn_wheels(&self, degrees: i32) -> Ev3Result<()>{
-        if degrees > 0 {
-            self.turning_motor.set_speed_sp(SPEED)?;
-        }
-        else if degrees < 0 {
-            self.turning_motor.set_speed_sp(-SPEED)?;
-        } else {
-            return Ok(())
-        }
-        self.turning_motor.get_position()?;
-        self.turning_motor.get_count_per_rot()?;
+        self.turning_motor.set_speed_sp(SPEED)?;
         self.turning_motor.set_position_sp(degrees)?;
-        self.turning_motor.run_to_rel_pos(None)?;
-
+        self.turning_motor.run_to_abs_pos(None)?;
         self.turning_motor.wait_until_not_moving(None);
-
         Ok(())
     }
 
