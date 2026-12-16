@@ -1,8 +1,7 @@
-use std::fmt::Alignment::Center;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use crate::display::{self, Display};
+use crate::display::Display;
 
 use ev3dev_lang_rust::motors::{LargeMotor, MediumMotor, MotorPort};
 use ev3dev_lang_rust::sensors::UltrasonicSensor;
@@ -51,8 +50,8 @@ impl Robot {
     }
 
     pub fn test_turn_wheels(&self, display: &mut Display) -> Ev3Result<()> {
-        self.turn_wheels(1)?;
-        self.turn_wheels(-1)?;
+        self.turn_wheels(18)?;
+        self.turn_wheels(-18)?;
         self.turn_wheels(0)?;
         Ok(())
     }
@@ -77,9 +76,11 @@ impl Robot {
 
             // WIP Placeholder for testing - Needs rework with medium motor and steering
             display.status("OTACIM SE...", Some(self.us.get_distance_centimeters()?));
+            self.turn_wheels(18)?;
             self.move_rel(TURN_DG, -TURN_DG)?;
 
             display.status("HOTOVO", Some(self.us.get_distance_centimeters()?));
+            self.turn_wheels(0)?;
         }
         Ok(())
     }
