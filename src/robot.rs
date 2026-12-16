@@ -82,6 +82,7 @@ impl Robot {
         Ok(())
     }
     
+
     /*
     -----------------PRIVATE FUNCTIONS------------------------------------------
      */
@@ -157,10 +158,10 @@ impl Robot {
         }
     }
 
-    fn find_turn_limit(&self, tmp: i32) -> Ev3Result<i32> {
+    fn find_turn_limit(&self, duty_cycle: i32) -> Ev3Result<i32> {
         let m = &self.turning_motor;
 
-        m.set_duty_cycle_sp(tmp);
+        m.set_duty_cycle_sp(duty_cycle)?;
         m.run_direct()?;
 
         sleep(Duration::from_millis(250));
