@@ -5,13 +5,14 @@ use crate::display::{self, Display};
 
 use ev3dev_lang_rust::motors::{LargeMotor, MediumMotor, MotorPort};
 use ev3dev_lang_rust::sensors::UltrasonicSensor;
-use ev3dev_lang_rust::wait::wait;
 use ev3dev_lang_rust::{Button, Ev3Result};
 
 const SPEED: i32 = -400;             // speed of robot/wheels in degrees/s
 const STOP_DIST_CM: f32 = 20.0;     // distance at which the robot will decide to stop forward movement
 const BACK_DG: i32 = 720;           // how much backwards the wheels turn
 const TURN_DG: i32 = 500;           // what degrees to turn the steering wheels
+const STEER_MAX: i32 = 18;
+const STEER_SPEED: i32 = 200;
 
 pub struct Robot {
     left: LargeMotor,
@@ -119,10 +120,13 @@ impl Robot {
     }
 
     fn turn_wheels(&self, degrees: i32) -> Ev3Result<()>{
-        self.turning_motor.set_speed_sp(SPEED)?;
-        self.turning_motor.set_position_sp(degrees)?;
-        self.turning_motor.run_to_abs_pos(None)?;
-        self.turning_motor.wait_until_not_moving(None);
+        let target = degrees.clamp(-STEER_MAX, STEER_MAX);
+
+        self.turning_motor.set_speed_sp(STEER_SPEED)?;
+        self.turning_motor.set_stop_action("hold")?;
+
+        self.turning_motor.run_to_abs_pos(Some(target))?;
+        self.turning_motor.wait_until_not_moving(Some(Duration::from_secs(2)));
         Ok(())
     }
 
