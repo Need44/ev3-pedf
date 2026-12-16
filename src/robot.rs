@@ -1,3 +1,4 @@
+use std::fmt::Alignment::Center;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -83,6 +84,21 @@ impl Robot {
         Ok(())
     }
     
+    pub fn calibrate_steering(&self) -> Ev3Result<()> {
+        let a = self.find_turn_limit(25)?;
+        let b = self.find_turn_limit(-25)?;
+        
+        let center = (a + b) / 2;
+
+        self.turning_motor.set_speed_sp(STEER_SPEED)?;
+        self.turning_motor.set_stop_action("hold")?;
+        self.turning_motor.run_to_abs_pos(Some(center))?;
+        self.turning_motor.wait_until_not_moving(Some(Duration::from_secs(2)));
+        self.turning_motor.stop()?;
+        self.turning_motor.set_position(0)?;
+
+        Ok(())
+    }
 
     /*
     -----------------PRIVATE FUNCTIONS------------------------------------------

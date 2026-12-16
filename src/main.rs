@@ -16,6 +16,8 @@ fn main() -> Ev3Result<()> {
     let mut sel = 0usize;
     let mut redraw = true;
 
+    robot.calibrate_steering()?;
+
     loop {
         if redraw {
             display.menu(&items, sel);
