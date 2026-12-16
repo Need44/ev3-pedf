@@ -1,11 +1,13 @@
 use std::thread::sleep;
 use std::time::{Duration, Instant};
+use std::path::{Path, PathBuf};
+use std::process::Child;
 
 use crate::display::Display;
 
 use ev3dev_lang_rust::motors::{LargeMotor, MediumMotor, MotorPort};
 use ev3dev_lang_rust::sensors::UltrasonicSensor;
-use ev3dev_lang_rust::{Button, Ev3Result};
+use ev3dev_lang_rust::{Button, Ev3Result, Led, sound};
 
 const SPEED: i32 = -400;             // speed of robot/wheels in degrees/s
 const STOP_DIST_CM: f32 = 20.0;     // distance at which the robot will decide to stop forward movement
@@ -13,6 +15,36 @@ const BACK_DG: i32 = 720;           // how much backwards the wheels turn
 const TURN_DG: i32 = 500;           // what degrees to turn the steering wheels
 const STEER_MAX: i32 = 18;
 const STEER_SPEED: i32 = 200;
+const SPIN_SPEED: i32 = 300;
+const LED_COLORS: [(u8, u8); 5] = [
+                                    Led::COLOR_RED,
+                                    Led::COLOR_GREEN,
+                                    Led::COLOR_AMBER,
+                                    Led::COLOR_ORANGE,
+                                    Led::COLOR_YELLOW,
+                                    ];
+const REVERSE_EVERY: Duration = Duration::from_secs(4);
+
+/// Finds the files in the same folder as launchable file
+pub fn asset(name: &str) -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join(name)))
+        .unwrap_or_else(|| PathBuf::from(name))
+}
+
+/// Start .wav or if not found play small sound sequence
+fn start_music() -> Ev3Result<Child> {
+    sound::set_volume(80)?;
+    let wav = asset("party.wav");
+    if let (true, Some(p)) = (wav.exists(), wav.to_str()) {
+        return sound::play(p);
+    }
+    sound::tone_sequence(&[
+        (523.0, 150, 30), (659.0, 150, 30), (784.0, 150, 30), (1047.0, 300, 60),
+        (784.0, 150, 30), (659.0, 150, 30), (523.0, 300, 100),
+    ])
+}
 
 pub struct Robot {
     left: LargeMotor,
@@ -20,6 +52,7 @@ pub struct Robot {
     turning_motor: MediumMotor,
     us: UltrasonicSensor,
     pub buttons: Button,
+    leds: Led,
 }
 
 impl Robot {
@@ -35,7 +68,8 @@ impl Robot {
             right: LargeMotor::get(MotorPort::OutD)?, 
             turning_motor: MediumMotor::get(MotorPort::OutC)?, 
             us, 
-            buttons: Button::new()? 
+            buttons: Button::new()?,
+            leds: Led::new()?,
         })
     }
 
@@ -82,6 +116,59 @@ impl Robot {
             display.status("HOTOVO", Some(self.us.get_distance_centimeters()?));
             self.turn_wheels(0)?;
         }
+        Ok(())
+    }
+
+    pub fn program_party(&self, display: &mut Display) -> Ev3Result<()> {
+        display.status("NACITAM...", None);
+        display.status("PARTYY!", None);
+
+        let mut music  = start_music()?;
+        let mut dir = 1;
+        self.spin_start(dir)?;
+
+        let now = Instant::now();
+
+        let (mut next_led, mut next_reverse) = (now, now);
+        let mut led_i = 0usize;
+
+        loop {
+            if self.abort_pressed() {
+                break;
+            }
+
+            if now >= next_led {
+                let a = LED_COLORS[led_i % LED_COLORS.len()];
+                let b = LED_COLORS[(led_i + 2) % LED_COLORS.len()];
+
+                self.leds.set_left_color(a)?;
+                self.leds.set_right_color(b)?;
+                led_i += 1;
+
+                next_led = now + Duration::from_millis(200);
+            }
+
+            if now >= next_reverse {
+                dir = -dir;
+                self.stop()?;
+                sleep(Duration::from_millis(150));
+                self.spin_start(dir)?;
+                next_reverse = Instant::now() + REVERSE_EVERY;
+            }
+
+            if let Ok(Some(_)) = music.try_wait() {
+                music = start_music()?;
+            }
+
+            sleep(Duration::from_millis(20));
+        }
+
+        self.stop()?;
+
+        let _ = music.kill();
+        let _ = music.wait();
+
+        self.leds.set_color(Led::COLOR_OFF)?;
         Ok(())
     }
     
@@ -201,5 +288,15 @@ impl Robot {
 
         m.stop()?;
         return m.get_position();
+    }
+
+    fn spin_start(&self, dir: i32) -> Ev3Result<()> {
+        self.left.set_speed_sp(SPIN_SPEED * dir)?;
+        self.right.set_speed_sp(-SPIN_SPEED * dir)?;
+
+        self.turn_wheels(STEER_MAX * dir)?;
+
+        self.left.run_forever()?;
+        self.right.run_forever()
     }
 }
