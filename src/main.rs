@@ -44,7 +44,7 @@ fn main() -> Ev3Result<()> {
                 3 => robot.test_turn_wheels(&mut display)?,
                 _ => break,
             }
-            sleep(Duration::from_millis(1200));
+            sleep(Duration::from_millis(2000));
             redraw = true;
         }
         sleep(Duration::from_millis(120));

@@ -136,6 +136,7 @@ impl Robot {
             if self.abort_pressed() {
                 break;
             }
+        let now = Instant::now();
 
             if now >= next_led {
                 let a = LED_COLORS[led_i % LED_COLORS.len()];
